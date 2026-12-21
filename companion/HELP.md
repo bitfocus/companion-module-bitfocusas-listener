@@ -17,7 +17,7 @@ Download Listener from [https://user.bitfocus.io/download](https://user.bitfocus
    - **Target Host** — IP address or hostname of the computer running Listener
    - **Target Port** — same port as Listener (default `12001`)
    - **Password** — the password shown in Listener
-   - **Subscribe to System Info** — on by default; updates CPU / memory / process variables (~5s)
+   - **Subscribe to System Info** — on by default; updates CPU / memory / process / disk variables (~5s)
    - **Subscribe to Mouse Position** — off by default; enable for continuous mouse X/Y updates (~1s)
 4. Click **Save**. When authentication succeeds, the connection status should show OK / connected.
 
@@ -115,33 +115,40 @@ Examples:
 
 Values update when Listener sends data. Configuration settings control these updates:
 
-- **Subscribe to System Info** (default on) — CPU / memory / process variables every ~5 seconds
+- **Subscribe to System Info** (default on) — CPU / memory / process / disk variables every ~5 seconds
 - **Subscribe to Mouse Position** (default off) — mouse X/Y every ~1 second
 
 **Get Mouse Position** still requests a one-shot update even when the mouse subscription is disabled.
 
 Use variables in button text, other actions, or expressions as `$(bitfocusas-listener:mouse_x)` (label depends on your connection name).
 
-| Variable      | Source                               | Description                      |
-| ------------- | ------------------------------------ | -------------------------------- |
-| `mouse_x`     | Mouse subscribe / Get Mouse Position | Cursor X                         |
-| `mouse_y`     | Mouse subscribe / Get Mouse Position | Cursor Y                         |
-| `cpu`         | System info subscribe                | Overall CPU usage %              |
-| `max_cpu`     | System info subscribe                | Highest sampled core CPU usage % |
-| `mem`         | System info subscribe                | Used memory in bytes             |
-| `max_mem`     | System info subscribe                | Total memory in bytes            |
-| `mem_percent` | System info subscribe                | Used memory as a percentage      |
-| `processes`   | System info subscribe                | Number of running processes      |
+| Variable                                     | Source                               | Description                      |
+| -------------------------------------------- | ------------------------------------ | -------------------------------- |
+| `mouse_x`                                    | Mouse subscribe / Get Mouse Position | Cursor X                         |
+| `mouse_y`                                    | Mouse subscribe / Get Mouse Position | Cursor Y                         |
+| `cpu`                                        | System info subscribe                | Overall CPU usage %              |
+| `max_cpu`                                    | System info subscribe                | Highest sampled core CPU usage % |
+| `mem`                                        | System info subscribe                | Used memory in bytes             |
+| `max_mem`                                    | System info subscribe                | Total memory in bytes            |
+| `mem_percent`                                | System info subscribe                | Used memory as a percentage      |
+| `processes`                                  | System info subscribe                | Number of running processes      |
+| `disk_<id>_used_percent`                     | System info subscribe                | Used disk space as a percentage  |
+| `disk_<id>_free`, `_used`, `_total`          | System info subscribe                | Disk space in bytes              |
+| `disk_<id>_free_gb`, `_used_gb`, `_total_gb` | System info subscribe                | Disk space in GB (10⁹ bytes)     |
+| `disk_<id>_path`                             | System info subscribe                | Path of the disk                 |
+
+Each local volume gets its own disk variables (requires Listener v1.3.0). `<id>` is the volume name or drive letter, lowercased, with other characters replaced by `_`: `/` → `root`, `C:\` → `c`, `/Volumes/Media SSD` → `media_ssd`; duplicates get a suffix (`media_ssd_2`). A removed drive's variables go away until it returns.
 
 ### Feedbacks / conditions
 
 Boolean feedbacks compare the latest Listener values to a threshold (shown under Feedbacks / usable as button conditions):
 
-- **CPU Above Threshold**
-- **Memory % Above Threshold**
+- **CPU Usage Above Threshold**
+- **Memory Usage Above Threshold**
 - **Process Count Above Threshold**
-- **Mouse X Above Threshold**
-- **Mouse Y Above Threshold**
+- **Disk Usage Above Threshold**
+- **Mouse X Position Above Threshold**
+- **Mouse Y Position Above Threshold**
 
 ### Tips
 

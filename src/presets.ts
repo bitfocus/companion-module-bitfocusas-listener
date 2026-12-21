@@ -5,7 +5,7 @@ import {
 } from '@companion-module/base'
 import type { ModuleInstance } from './main.js'
 import { KEY_CATEGORIES, keyButtonText, keyDisplayName } from './keys.js'
-import { VariableIds } from './variables.js'
+import { VariableIds, diskDisplayName, diskVariableIds } from './variables.js'
 
 const WHITE = combineRgb(255, 255, 255)
 const BLACK = combineRgb(0, 0, 0)
@@ -87,6 +87,14 @@ export function UpdatePresets(self: ModuleInstance): void {
 		options: { threshold: 80 },
 		style: { bgcolor: ORANGE, color: WHITE },
 	})
+	for (const { disk, id } of diskVariableIds(self.state.disks)) {
+		const label = diskDisplayName(disk.path)
+		presets[`status_${id}`] = statusPreset(`Disk ${label}`, `Disk ${label}\n${v(`${id}_used_percent`)}%`, {
+			feedbackId: 'disk_used_above',
+			options: { disk: disk.path, threshold: 90 },
+			style: { bgcolor: RED, color: WHITE },
+		})
+	}
 	presets['status_processes'] = statusPreset('Process Count', `Processes\n${v(VariableIds.Processes)}`)
 	presets['status_mouse'] = statusPreset('Mouse Position', `Mouse\n${v(VariableIds.MouseX)}, ${v(VariableIds.MouseY)}`)
 
