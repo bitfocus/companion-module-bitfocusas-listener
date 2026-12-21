@@ -6,6 +6,7 @@ import {
 	applyMousePosition,
 	applySysInfo,
 	createEmptyState,
+	diskSetKey,
 	stateToVariableValues,
 	type ListenerState,
 } from './variables.js'
@@ -14,6 +15,8 @@ import { UpdateActions } from './actions.js'
 import { UpdateFeedbacks } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 import { createHash } from 'node:crypto'
+
+const SYS_INFO_FEEDBACKS = ['cpu_above', 'mem_percent_above', 'processes_above', 'disk_used_above']
 
 export class ModuleInstance extends InstanceBase<ModuleConfig, ModuleSecrets> {
 	socket: WebSocket | null = null
@@ -39,6 +42,8 @@ export class ModuleInstance extends InstanceBase<ModuleConfig, ModuleSecrets> {
 	 * order, so the next error while this is set is the rejection of that request.
 	 */
 	fileWriteRootsPending = false
+	/** Disk paths the variable, feedback and preset definitions were last built for. */
+	definedDiskSet = diskSetKey([])
 
 	async init(config: ModuleConfig, _isFirstInit: boolean, secrets: ModuleSecrets): Promise<void> {
 		this.config = config
@@ -278,7 +283,8 @@ export class ModuleInstance extends InstanceBase<ModuleConfig, ModuleSecrets> {
 				this.state.mem !== null ||
 				this.state.maxMem !== null ||
 				this.state.memPercent !== null ||
-				this.state.processes !== null
+				this.state.processes !== null ||
+				this.state.disks.length > 0
 			) {
 				this.state.cpu = null
 				this.state.maxCpu = null
@@ -286,15 +292,17 @@ export class ModuleInstance extends InstanceBase<ModuleConfig, ModuleSecrets> {
 				this.state.maxMem = null
 				this.state.memPercent = null
 				this.state.processes = null
+				this.state.disks = []
 				changed = true
 			}
 		}
 
 		if (!changed) return
 
+		this.syncDiskDefinitions()
 		this.setVariableValues(stateToVariableValues(this.state))
 		if (parts.mouse) this.checkFeedbacks('mouse_x_above', 'mouse_y_above')
-		if (parts.sysInfo) this.checkFeedbacks('cpu_above', 'mem_percent_above', 'processes_above')
+		if (parts.sysInfo) this.checkFeedbacks(...SYS_INFO_FEEDBACKS)
 	}
 
 	publishMouseState(): void {
@@ -303,8 +311,19 @@ export class ModuleInstance extends InstanceBase<ModuleConfig, ModuleSecrets> {
 	}
 
 	publishSysInfoState(): void {
+		this.syncDiskDefinitions()
 		this.setVariableValues(stateToVariableValues(this.state))
-		this.checkFeedbacks('cpu_above', 'mem_percent_above', 'processes_above')
+		this.checkFeedbacks(...SYS_INFO_FEEDBACKS)
+	}
+
+	/** Rebuild the per-disk definitions when a disk appears or goes away (e.g. a USB drive). */
+	syncDiskDefinitions(): void {
+		const key = diskSetKey(this.state.disks)
+		if (key === this.definedDiskSet) return
+		this.definedDiskSet = key
+		this.updateVariableDefinitions()
+		this.updateFeedbacks()
+		this.updatePresets()
 	}
 
 	clearReconnectTimer(): void {

@@ -39,7 +39,7 @@
 		"typescript": "~5.5.4",
 		"typescript-eslint": "^8.65.0"
 	},
-	"packageManager": "yarn@4.18.1",
+	"packageManager": "yarn@4.19.0",
 	"prettier": "@companion-module/tools/.prettierrc.json",
 	"lint-staged": {
 		"*.{css,json,md,scss}": [
